@@ -23,6 +23,8 @@ depends:
   - libxinerama1
   - libxi6
   - libxxf86vm1
+  - libwayland-client0
+  - libxkbcommon0
 suggests:
   - obs-studio
   - tailscale

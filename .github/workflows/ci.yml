@@ -18,7 +18,7 @@ jobs:
         with:
           go-version-file: go.mod
       - name: Library untuk aplikasi desktop (Fyne)
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc libgl1-mesa-dev xorg-dev libxkbcommon-dev
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc libgl1-mesa-dev xorg-dev libxkbcommon-dev libwayland-dev wayland-protocols
       - name: gofmt
         run: |
           out=$(gofmt -l .)

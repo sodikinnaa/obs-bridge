@@ -53,7 +53,7 @@ Satu binary Go berjalan di background (systemd user service) di PC yang menjalan
 - Go 1.26 atau lebih baru untuk build.
 - Library pengembangan untuk aplikasi desktop (Fyne). Di Ubuntu:
   ```bash
-  sudo apt install gcc libgl1-mesa-dev xorg-dev libxkbcommon-dev
+  sudo apt install gcc libgl1-mesa-dev xorg-dev libxkbcommon-dev libwayland-dev wayland-protocols
   ```
 - Opsional: [Tailscale](https://tailscale.com) untuk akses dari perangkat lain.
 
