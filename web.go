@@ -82,6 +82,11 @@ func NewWeb(b *Bridge, server *mcp.Server) *Web {
 	h := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server }, &mcp.StreamableHTTPOptions{
 		SessionTimeout: time.Hour,
 		Logger:         slog.New(slog.DiscardHandler),
+		// Tailscale Serve/Funnel meneruskan dari 127.0.0.1 dengan Host nama ts.net,
+		// yang ditolak pengaman DNS rebinding bawaan SDK (403). /mcp sudah wajib
+		// bearer token, dan situs jahat tidak bisa mengirim token itu, jadi
+		// pengaman SDK tidak diperlukan di sini.
+		DisableLocalhostProtection: true,
 	})
 	w.mcp = auth.RequireBearerToken(verifier, &auth.RequireBearerTokenOptions{AllowMissingExpiration: true})(h)
 	return w

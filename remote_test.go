@@ -107,8 +107,8 @@ func req(hd http.Handler, method, path, remote, host string, hdr map[string]stri
 }
 
 var (
-	serveHdr  = map[string]string{"X-Forwarded-For": "100.80.1.2", "X-Forwarded-Proto": "https", "X-Forwarded-Host": tsHost, "Tailscale-User-Login": "streamer@github", "Tailscale-User-Name": "Streamer"}
-	funnelHdr = map[string]string{"X-Forwarded-For": "203.0.113.9", "X-Forwarded-Proto": "https", "X-Forwarded-Host": tsHost, "Tailscale-Funnel-Request": "?1"}
+	serveHdr  = map[string]string{"X-Forwarded-For": "100.80.1.2", "X-Forwarded-Proto": "https", "X-Forwarded-Host": tsHost, "Tailscale-User-Login": "streamer@github", "Tailscale-User-Name": "Streamer", "Host": tsHost}
+	funnelHdr = map[string]string{"X-Forwarded-For": "203.0.113.9", "X-Forwarded-Proto": "https", "X-Forwarded-Host": tsHost, "Tailscale-Funnel-Request": "?1", "Host": tsHost}
 )
 
 func with(base map[string]string, kv ...string) map[string]string {
@@ -268,6 +268,10 @@ func (r hdrRT) RoundTrip(req *http.Request) (*http.Response, error) {
 		req.Header.Set("Authorization", "Bearer "+r.tok)
 	}
 	for k, v := range r.hdr {
+		if k == "Host" {
+			req.Host = v // Tailscale Serve/Funnel meneruskan Host asli (nama ts.net)
+			continue
+		}
 		req.Header.Set(k, v)
 	}
 	return http.DefaultTransport.RoundTrip(req)
