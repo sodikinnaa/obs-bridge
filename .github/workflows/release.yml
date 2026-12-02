@@ -61,7 +61,7 @@ jobs:
           ./dist/build/obs-bridge version
       - name: Paket .deb
         run: |
-          go install github.com/goreleaser/nfpm/v2/cmd/nfpm@latest
+          GOTOOLCHAIN=auto go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.0
           ARCH=${{ matrix.arch }} VERSION=$VERSION "$(go env GOPATH)/bin/nfpm" package --packager deb --target "dist/obs-bridge_${VERSION}_${{ matrix.arch }}.deb"
           dpkg-deb --info "dist/obs-bridge_${VERSION}_${{ matrix.arch }}.deb"
       - name: Arsip tar.gz (pasang tanpa sudo)
