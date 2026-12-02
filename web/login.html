@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Login · OBS Bridge</title>
+<link rel="icon" href="/icon.svg">
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Ubuntu,sans-serif;background:#16171c;color:#e6e7ea}
+form{background:#1f2128;border:1px solid #2e313b;border-radius:12px;padding:24px;width:min(340px,90vw)}
+h1{font-size:18px;margin:0 0 4px}p{color:#9a9eab;margin:0 0 16px}
+input{width:100%;box-sizing:border-box;background:#16171c;color:#e6e7ea;border:1px solid #2e313b;border-radius:6px;padding:9px 10px;font:inherit;margin-bottom:12px}
+button{width:100%;background:#3b6df0;color:#fff;border:0;border-radius:6px;padding:9px;font:inherit;cursor:pointer}
+#err{color:#e5534b;min-height:20px;margin-top:10px}
+</style>
+</head>
+<body>
+<form id="f">
+  <h1>OBS Bridge</h1>
+  <p>Masukkan password admin dashboard.</p>
+  <input type="password" id="pw" autocomplete="current-password" autofocus required>
+  <button>Masuk</button>
+  <div id="err"></div>
+</form>
+<script>
+document.getElementById("f").addEventListener("submit", async e => {
+  e.preventDefault();
+  const r = await fetch("/api/login", {method: "POST", headers: {"Content-Type": "application/json", "X-OBS-Bridge": "1"}, body: JSON.stringify({password: document.getElementById("pw").value})});
+  if (r.ok) { location.href = "/"; return; }
+  const j = await r.json().catch(() => ({}));
+  document.getElementById("err").textContent = j.error || "Gagal login.";
+});
+</script>
+</body>
+</html>
