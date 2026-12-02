@@ -57,7 +57,18 @@ Satu binary Go berjalan di background (systemd user service) di PC yang menjalan
   ```
 - Opsional: [Tailscale](https://tailscale.com) untuk akses dari perangkat lain.
 
-## Pasang
+## Download
+
+Ambil versi terbaru di halaman [Releases](https://github.com/sodikinnaa/obs-bridge/releases/latest):
+
+| Sistem | File | Cara pasang |
+|---|---|---|
+| Debian / Ubuntu | `obs-bridge_<versi>_amd64.deb` (atau `arm64`) | `sudo apt install ./obs-bridge_<versi>_amd64.deb` lalu `systemctl --user enable --now obs-bridge.service` |
+| Linux lain | `obs-bridge_<versi>_linux_amd64.tar.gz` (atau `arm64`) | ekstrak, lalu `./install.sh` (tanpa sudo, memasang ke `~/.local/bin`) |
+
+Setelah terpasang, lanjutkan dari langkah 1 dan 3 di bawah.
+
+## Pasang dari source
 
 1. **Aktifkan WebSocket di OBS (sekali saja):** Tools → WebSocket Server Settings → centang *Enable WebSocket server* → Apply. Password tidak perlu disalin.
 
@@ -132,6 +143,14 @@ Data (token dalam bentuk hash, password admin, log aktivitas) disimpan di `~/.lo
 ```bash
 go test -race ./...
 ```
+
+CI (`.github/workflows/ci.yml`) menjalankan gofmt, vet, test, dan build di setiap push ke `main`. Rilis dibuat otomatis saat tag versi didorong:
+
+```bash
+git tag v0.2.0 && git push origin v0.2.0
+```
+
+Workflow `release.yml` membangun `obs-bridge` dan `obs-bridge-app` untuk amd64 dan arm64 di Ubuntu 22.04, membuat paket `.deb` (nfpm) dan arsip `tar.gz`, lalu mengunggahnya ke GitHub Release beserta `checksums.txt`.
 
 Test memakai OBS palsu (`fakeobs_test.go`) yang meniru protokol obs-websocket 5, dan `tailscale` palsu, jadi tidak menyentuh OBS maupun Tailscale asli.
 

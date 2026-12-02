@@ -326,7 +326,8 @@ type StatsOut struct {
 	RenderTotalFrames   int     `json:"render_total_frames"`
 }
 
-const Version = "0.1.0"
+// Version diisi saat build rilis: -ldflags "-X main.Version=..."
+var Version = "0.1.0-dev"
 
 func fmtDuration(ms float64) string {
 	d := time.Duration(ms) * time.Millisecond

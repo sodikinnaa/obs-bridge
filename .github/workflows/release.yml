@@ -1,0 +1,122 @@
+name: Release
+
+# Buat rilis dengan mendorong tag versi:
+#   git tag v0.2.0 && git push origin v0.2.0
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag yang sudah ada, misalnya v0.2.0"
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  test:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc libgl1-mesa-dev xorg-dev libxkbcommon-dev
+      - run: go vet ./...
+      - run: go test -race ./...
+
+  build:
+    needs: test
+    strategy:
+      matrix:
+        include:
+          # Ubuntu 22.04 supaya hasilnya jalan di distro yang lebih lama juga (glibc 2.35).
+          # Aplikasi desktop butuh CGO, jadi tiap arsitektur dibangun di runner aslinya.
+          - arch: amd64
+            runner: ubuntu-22.04
+          - arch: arm64
+            runner: ubuntu-22.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc libgl1-mesa-dev xorg-dev libxkbcommon-dev
+      - name: Build
+        run: |
+          VERSION="${TAG#v}"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          mkdir -p dist/build
+          go build -trimpath -ldflags "-s -w -X main.Version=$VERSION" -o dist/build/obs-bridge .
+          go build -trimpath -ldflags "-s -w" -o dist/build/obs-bridge-app ./cmd/obs-bridge-app
+          ./dist/build/obs-bridge version
+      - name: Paket .deb
+        run: |
+          go install github.com/goreleaser/nfpm/v2/cmd/nfpm@latest
+          ARCH=${{ matrix.arch }} VERSION=$VERSION "$(go env GOPATH)/bin/nfpm" package --packager deb --target "dist/obs-bridge_${VERSION}_${{ matrix.arch }}.deb"
+          dpkg-deb --info "dist/obs-bridge_${VERSION}_${{ matrix.arch }}.deb"
+      - name: Arsip tar.gz (pasang tanpa sudo)
+        run: |
+          name="obs-bridge_${VERSION}_linux_${{ matrix.arch }}"
+          mkdir -p "dist/$name"
+          cp dist/build/obs-bridge dist/build/obs-bridge-app README.md LICENSE "dist/$name/"
+          cp packaging/install.sh "dist/$name/install.sh"
+          tar -C dist -czf "dist/$name.tar.gz" "$name"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: dist-${{ matrix.arch }}
+          path: |
+            dist/*.deb
+            dist/*.tar.gz
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: dist-*
+          merge-multiple: true
+          path: dist
+      - name: Checksum
+        run: cd dist && sha256sum * > checksums.txt && cat checksums.txt
+      - name: Unggah ke GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          VERSION="${TAG#v}"
+          cat > notes.md <<NOTES
+          ## Download
+
+          | Sistem | File |
+          |---|---|
+          | Debian / Ubuntu (Intel/AMD) | \`obs-bridge_${VERSION}_amd64.deb\` |
+          | Debian / Ubuntu (ARM, misalnya Raspberry Pi 64-bit) | \`obs-bridge_${VERSION}_arm64.deb\` |
+          | Linux lain, tanpa sudo | \`obs-bridge_${VERSION}_linux_amd64.tar.gz\` / \`linux_arm64.tar.gz\` |
+
+          **.deb:**
+          \`\`\`bash
+          sudo apt install ./obs-bridge_${VERSION}_amd64.deb
+          systemctl --user enable --now obs-bridge.service
+          \`\`\`
+
+          **tar.gz:** ekstrak, lalu jalankan \`./install.sh\` (memasang ke \`~/.local/bin\` dan menyalakan service).
+
+          Setelah terpasang: aktifkan WebSocket di OBS (Tools → WebSocket Server Settings), buka **OBS Bridge** dari menu aplikasi, lalu buat token di tab Token. Panduan lengkap ada di [README](https://github.com/${GH_REPO}#readme).
+          NOTES
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* --title "OBS Bridge $TAG" --notes-file notes.md --generate-notes
+          fi

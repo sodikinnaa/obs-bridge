@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=OBS Bridge
+GenericName=Penghubung Agent ke OBS
+Comment=Atur OBS lewat agent: status, scene, aset, token, dan log
+Exec=obs-bridge-app
+Icon=obs-bridge
+Terminal=false
+Categories=AudioVideo;Video;
+StartupWMClass=OBS Bridge
+Keywords=obs;stream;mcp;agent;
