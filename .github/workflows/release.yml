@@ -79,8 +79,43 @@ jobs:
             dist/*.tar.gz
           if-no-files-found: error
 
+  build-windows:
+    needs: test
+    runs-on: ubuntu-22.04
+    env:
+      CGO_ENABLED: "0"
+      GOOS: windows
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Build .exe (cross-compile, tanpa CGO)
+        run: |
+          VERSION="${TAG#v}"
+          mkdir -p dist
+          for arch in amd64 arm64; do
+            name="obs-bridge_${VERSION}_windows_${arch}"
+            mkdir -p "dist/$name"
+            GOARCH=$arch go build -trimpath -ldflags "-s -w -X main.Version=$VERSION" -o "dist/$name/obs-bridge.exe" .
+            cp README.md LICENSE "dist/$name/"
+            cp "dist/$name/obs-bridge.exe" "dist/obs-bridge_${VERSION}_windows_${arch}.exe"
+            (cd dist && zip -qr "$name.zip" "$name")
+            rm -rf "dist/$name"
+          done
+          ls -la dist
+      - uses: actions/upload-artifact@v5
+        with:
+          name: dist-windows
+          path: |
+            dist/*.exe
+            dist/*.zip
+          if-no-files-found: error
+
   release:
-    needs: build
+    needs: [build, build-windows]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v5
@@ -104,6 +139,11 @@ jobs:
           | Debian / Ubuntu (Intel/AMD) | \`obs-bridge_${VERSION}_amd64.deb\` |
           | Debian / Ubuntu (ARM, misalnya Raspberry Pi 64-bit) | \`obs-bridge_${VERSION}_arm64.deb\` |
           | Linux lain, tanpa sudo | \`obs-bridge_${VERSION}_linux_amd64.tar.gz\` / \`linux_arm64.tar.gz\` |
+
+          | Windows (Intel/AMD 64-bit) | \`obs-bridge_${VERSION}_windows_amd64.exe\` atau \`.zip\` |
+          | Windows (ARM64) | \`obs-bridge_${VERSION}_windows_arm64.exe\` atau \`.zip\` |
+
+          **Windows:** unduh \`.exe\`, lalu jalankan \`obs-bridge.exe serve\` di PowerShell. Build Windows berisi bridge (CLI) saja, tanpa aplikasi desktop dan tanpa service otomatis.
 
           **.deb:**
           \`\`\`bash
