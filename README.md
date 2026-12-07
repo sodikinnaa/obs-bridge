@@ -66,7 +66,25 @@ Ambil versi terbaru di halaman [Releases](https://github.com/sodikinnaa/obs-brid
 | Debian / Ubuntu | `obs-bridge_<versi>_amd64.deb` (atau `arm64`) | `sudo apt install ./obs-bridge_<versi>_amd64.deb` lalu `systemctl --user enable --now obs-bridge.service` |
 | Linux lain | `obs-bridge_<versi>_linux_amd64.tar.gz` (atau `arm64`) | ekstrak, lalu `./install.sh` (tanpa sudo, memasang ke `~/.local/bin`) |
 
+| Windows | `obs-bridge_<versi>_windows_amd64.exe` (atau `arm64`), atau `.zip` berisi exe, README, dan LICENSE | lihat [Windows](#windows) |
+
 Setelah terpasang, lanjutkan dari langkah 1 dan 3 di bawah.
+
+## Windows
+
+Build Windows berisi **bridge saja** (`obs-bridge.exe`, tanpa aplikasi desktop dan tanpa service otomatis). Fitur MCP, token, dan dashboard web tetap tersedia.
+
+1. Aktifkan WebSocket di OBS (Tools → WebSocket Server Settings → *Enable WebSocket server*). Di Windows password OBS tidak dibaca otomatis; isi `obs_password` di config kalau WebSocket-nya memakai password.
+2. Unduh `obs-bridge_<versi>_windows_amd64.exe` dari [Releases](https://github.com/sodikinnaa/obs-bridge/releases/latest) (pilih `arm64` untuk Windows on ARM), simpan misalnya sebagai `C:\obs-bridge\obs-bridge.exe`.
+3. Jalankan di PowerShell:
+   ```powershell
+   .\obs-bridge.exe token create "Claude PC"
+   .\obs-bridge.exe serve
+   ```
+   Biarkan jendela tetap terbuka selama bridge dipakai. Windows SmartScreen mungkin memberi peringatan karena file belum ditandatangani: pilih *More info* lalu *Run anyway*.
+4. Daftarkan ke Claude Code seperti biasa: `claude mcp add --transport http obs http://localhost:8765/mcp --header "Authorization: Bearer obsb_..."`
+
+Belum didukung di Windows: `install` / `uninstall` (systemd), `status`, `remote` (memakai `systemctl`), dan aplikasi desktop `obs-bridge-app`. Untuk jalan otomatis saat login, buat shortcut ke `obs-bridge.exe serve` di folder `shell:startup`. Config ada di folder profil pengguna (`%USERPROFILE%\.config\obs-bridge\config.toml`), dan lokasi data mengikuti pola yang sama.
 
 ## Pasang dari source
 
